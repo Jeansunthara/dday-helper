@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-Day Helper — automated hourly performance monitoring for Fashion</title>
+<meta name="description" content="An hourly D-Day performance monitor that reads the live sheet, writes the analysis, and delivers it to Gmail and SeaTalk automatically.">
+<style>
+  :root{
+    --bg:#0d0d0f; --panel:#161619; --panel2:#1d1d21; --line:#2a2a30;
+    --text:#f2f2f4; --muted:#9a9aa4; --accent:#ee4d2d; --green:#3ecf8e; --red:#ff5c5c;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  a{color:var(--accent)}
+  h1,h2,h3{line-height:1.25;margin:0}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+
+  header{border-bottom:1px solid var(--line);padding:76px 0 60px;
+    background:radial-gradient(900px 380px at 12% -10%,rgba(238,77,45,.16),transparent 65%)}
+  .logo-row{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  .mark{width:44px;height:44px;flex:0 0 44px}
+  .mark-txt{font-weight:800;letter-spacing:-.02em;font-size:19px}
+  h1{font-size:clamp(32px,5.4vw,50px);font-weight:800;letter-spacing:-.03em;margin-bottom:18px}
+  .lede{font-size:19px;color:var(--muted);max-width:660px}
+  .lede strong{color:var(--text);font-weight:600}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+  .btn{display:inline-block;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+  .btn-p{background:var(--accent);color:#fff}
+  .btn-s{border:1px solid var(--line);color:var(--text);background:var(--panel)}
+
+  section{padding:62px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+  .sub{color:var(--muted);margin-bottom:32px;max-width:680px}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+  .stat b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em}
+  .stat span{font-size:13px;color:var(--muted)}
+
+  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;position:relative}
+  .step .n{width:26px;height:26px;border-radius:6px;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-bottom:12px}
+  .step h3{font-size:15px;margin-bottom:6px}
+  .step p{margin:0;font-size:13.5px;color:var(--muted)}
+  .step code{font-family:var(--mono);font-size:12px;color:var(--accent)}
+
+  .demo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:800px){.demo{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .card-h{padding:11px 16px;border-bottom:1px solid var(--line);background:var(--panel2);
+    font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .card-b{padding:18px;font-size:13px}
+  .subj{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:14px;word-break:break-all}
+  .card-b h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .card-b p{margin:0 0 16px;color:#d8d8dd;font-size:13px}
+  .card-b ul{margin:0 0 16px;padding-left:18px;color:#d8d8dd;font-size:13px}
+  .card-b li{margin-bottom:5px}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+  th{background:var(--panel2);color:var(--muted);text-align:right;padding:7px 8px;font-weight:600;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);color:#d8d8dd}
+  tr.tot td{font-weight:700;color:#fff;background:rgba(255,255,255,.035)}
+  .bad{color:var(--red)} .good{color:var(--green)}
+  .fake{font-size:11px;color:var(--muted);padding:10px 16px;border-top:1px solid var(--line);background:var(--panel2)}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+  @media(max-width:800px){.two{grid-template-columns:1fr}}
+  .lst{margin:0;padding-left:20px;color:var(--muted);font-size:14.5px}
+  .lst li{margin-bottom:10px}
+  .lst b{color:var(--text)}
+
+  .files{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;
+    font-family:var(--mono);font-size:13px;color:var(--muted);white-space:pre;overflow-x:auto}
+  .files b{color:var(--text);font-weight:600}
+
+  footer{padding:44px 0 60px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo-row">
+      <svg class="mark" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="44" height="44" rx="10" fill="#EE4D2D"/>
+        <path d="M11 30.5V13.5h6.2c4.9 0 8 3.2 8 8.5s-3.1 8.5-8 8.5H11Zm4.1-3.5h1.9c2.6 0 4.1-1.8 4.1-5s-1.5-5-4.1-5h-1.9v10Z" fill="#fff"/>
+        <circle cx="31" cy="16.5" r="2.6" fill="#fff" opacity=".95"/>
+        <circle cx="31" cy="24" r="2.6" fill="#fff" opacity=".6"/>
+        <circle cx="31" cy="31" r="2.6" fill="#fff" opacity=".3"/>
+      </svg>
+      <div class="mark-txt">D-Day Helper</div>
+    </div>
+    <div class="eyebrow">Fashion Cluster · TH · Internal tooling</div>
+    <h1>The hourly D-Day readout, written and delivered without anyone in the room.</h1>
+    <p class="lede">Every hour on campaign day, D-Day Helper reads the live performance sheet, writes the
+      analysis — <strong>not just the numbers, the "so what"</strong> — and delivers it to the CM/DCM
+      mailing list and the SeaTalk group. From 08:00 to 22:00. Unattended.</p>
+    <div class="cta">
+      <a class="btn btn-p" href="#demo">See the output</a>
+      <a class="btn btn-s" href="https://github.com/REPLACE_ME/dday-helper">View the code</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">The problem</div>
+    <h2>D-Day is won or lost in hours, not at the recap</h2>
+    <p class="sub">On a 12.12 or an 8.8, a seller type falling 15 points behind target-to-go at 10am is
+      recoverable. Discovered at 6pm, it is not. But somebody has to notice — which means somebody sits
+      with the sheet all day, re-reading the same tabs, and the rest of the team waits on them.</p>
+    <div class="stats">
+      <div class="stat"><b>15</b><span>readouts per campaign day, 08:00–22:00</span></div>
+      <div class="stat"><b>~4 hrs</b><span>of manual sheet-reading and writing displaced per D-Day</span></div>
+      <div class="stat"><b>&lt;5 min</b><span>from hour close to the alert landing in chat</span></div>
+      <div class="stat"><b>0</b><span>reconfiguration needed for the next N.N date</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>Four moving parts, deliberately split</h2>
+    <p class="sub">The judgement and the delivery are separate systems. That is the design decision the
+      whole thing rests on — it gives a human a five-minute window to kill a bad call before it reaches
+      sixty people.</p>
+    <div class="flow">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>Read</h3>
+        <p>A Claude Cowork scheduled task fires hourly and pulls the live D-Day tracker sheet.</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>Write</h3>
+        <p>It writes Quick View, In danger, Outperforming, Watch-outs and the MS Overall table — then
+          leaves it as a Gmail <em>draft</em>, unsent.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>Fan out</h3>
+        <p>An Apps Script trigger runs every 5 min, finds drafts matching
+          <code>[FASH D-Day Monitor]</code>, mirrors them to the SeaTalk webhook, then sends the email.</p>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <h3>Self-arm</h3>
+        <p>The trigger checks <code>month == date</code>, so it wakes itself on any N.N campaign date and
+          stays silent otherwise.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="eyebrow">Sample output</div>
+    <h2>What actually lands</h2>
+    <p class="sub">Left: the email to the CM/DCM list. Right: the same content mirrored into the SeaTalk
+      group as a native markdown table — no screenshot, no image attachment, readable on mobile.</p>
+    <div class="demo">
+
+      <div class="card">
+        <div class="card-h"><span class="dot"></span> Gmail — sent 14:04</div>
+        <div class="card-b">
+          <div class="subj">[FASH D-Day Monitor] 13:00–14:00</div>
+          <h4>Quick View</h4>
+          <p>Cluster is tracking at 104% of target-to-go with GMV pacing slightly ahead of plan, but the
+            headline hides a split: Seller Type A is carrying the cluster while Type B has now missed
+            repeat-rate target for two consecutive hours. MoM is soft at −3.9%, driven almost entirely by
+            Sub-category B. If Type B does not recover in the 15:00 slot, the cluster loses its buffer
+            before the evening peak.</p>
+          <h4>In danger</h4>
+          <ul>
+            <li><b>Seller Type B — 87% RR</b>, second hour below target. Voucher burn is running ahead of
+              order pace, so the discount is not converting. Owner: DCM to pull the 15:00 flash slot forward.</li>
+            <li><b>Sub-category B — 82% TTG.</b> Two top-5 sellers are out of stock on hero SKUs.</li>
+          </ul>
+          <h4>Outperforming</h4>
+          <ul>
+            <li><b>Seller Type A — 118% RR.</b> Bundle mechanic on hero SKUs is the difference; replicable
+              for Type B within the hour.</li>
+          </ul>
+        </div>
+        <div class="fake">Illustrative figures — real campaign data is not published here.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="dot"></span> SeaTalk — Fashion D-Day group</div>
+        <div class="card-b">
+          <div class="subj">[FASH D-Day Monitor] 13:00–14:00</div>
+          <h4>MS Overall</h4>
+          <table>
+            <thead>
+              <tr><th>Scope</th><th>D.D GMV</th><th>%TTG</th><th>%RR</th><th>%MoM</th></tr>
+            </thead>
+            <tbody>
+              <tr class="tot"><td>Total Cluster</td><td>312,480,000</td><td>104%</td><td>90%</td><td>−3.9%</td></tr>
+              <tr><td>Seller Type A</td><td>168,220,000</td><td>112%</td><td class="good">118%</td><td>+6.2%</td></tr>
+              <tr><td>Seller Type B</td><td>&nbsp;71,020,987</td><td>&nbsp;96%</td><td class="bad">&nbsp;87%</td><td>−3.1%</td></tr>
+              <tr><td>Seller Type C</td><td>&nbsp;40,000,000</td><td>101%</td><td>&nbsp;99%</td><td>−1.4%</td></tr>
+              <tr><td>Sub-category A</td><td>128,900,000</td><td>108%</td><td>106%</td><td>+2.0%</td></tr>
+              <tr><td>Sub-category B</td><td>&nbsp;61,300,000</td><td class="bad">&nbsp;82%</td><td class="bad">&nbsp;84%</td><td>−11.7%</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:16px;font-size:12px;color:var(--muted)">Key Seller detail + live sheet →
+            <span style="color:var(--accent)">[internal link]</span></p>
+        </div>
+        <div class="fake">Illustrative figures — real campaign data is not published here.</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <div class="eyebrow">Design decisions</div>
+        <h2>Why it is built this way</h2>
+        <ul class="lst" style="margin-top:22px">
+          <li><b>Draft, then send.</b> Cowork never sends. It leaves a draft and Apps Script forwards it
+            within 5 minutes — a cheap undo on a wrong number going to sixty people.</li>
+          <li><b>Chat gets less than email.</b> The script truncates at <em>Key Seller Highlights</em>. The
+            long per-seller table stays in the inbox where it is readable; chat gets only what prompts action.</li>
+          <li><b>Text tables, not screenshots.</b> The original build rendered the table to a PNG via
+            matplotlib. Once SeaTalk 3.67 shipped markdown tables, that was deleted — text is searchable,
+            copyable, and readable on a phone.</li>
+          <li><b>Never invent a number.</b> Missing figures render as <code>TBU</code>. A monitor that
+            estimates once is a monitor nobody trusts again.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Repo</div>
+        <h2>What's in the box</h2>
+        <div class="files" style="margin-top:22px">├─ <b>index.html</b>
+│    this page
+├─ src/
+│  ├─ <b>FASH-DDay-AutoSender.gs</b>
+│  │    Apps Script — Gmail draft
+│  │    detection, SeaTalk webhook,
+│  │    D-Day self-arming trigger
+│  ├─ <b>cowork-scheduled-task.md</b>
+│  │    the hourly analyst prompt
+│  └─ <b>render_overall.py</b>
+│       legacy matplotlib table
+│       renderer (superseded)
+└─ <b>README.md</b></div>
+        <p style="color:var(--muted);font-size:13.5px;margin-top:18px">Stack: Google Apps Script ·
+          Gmail API · SeaTalk webhooks · Claude Cowork scheduled tasks · Python/matplotlib (legacy).
+          Everything runs on infrastructure the team already had.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b>D-Day Helper</b> — built by Jean Sunthara, Fashion Cluster.<br>
+    Sanitised for public sharing: all figures on this page are illustrative, and the live sheet ID and
+    SeaTalk webhook are supplied at runtime, never committed.</p>
+  </div>
+</footer>
+
+</body>
+</html>
