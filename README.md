@@ -2,7 +2,7 @@
 
 **Automated hourly performance monitoring for the Fashion cluster, delivered to Gmail and SeaTalk without anyone in the room.**
 
-🔗 **Live demo / write-up:** https://REPLACE_ME.github.io/dday-helper/
+🔗 **Live demo / write-up:** https://jeansunthara.github.io/dday-helper/
 
 ---
 
